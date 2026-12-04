@@ -44,6 +44,18 @@ Ou ouvre simplement `index.html` dans un navigateur (Chrome, Firefox, Safari, Ed
 
 Au premier lancement, des données d'exemple (stocks et famille) sont chargées pour tester : modifie-les ou supprime-les.
 
+## Application Android
+
+Le dossier `android/` contient une petite coque Android (WebView) qui embarque `index.html` : l'application fonctionne hors ligne, avec sauvegarde du fichier `.json` dans Téléchargements.
+
+- **Installer :** télécharge l'APK dans les [Releases](../../releases), ouvre-le sur le téléphone et autorise l'installation depuis cette source.
+- **Compiler :** `cd android && JAVA_HOME=<jdk17> ./gradlew assembleDebug` (SDK Android 35 requis). L'APK est dans `android/app/build/outputs/apk/debug/`.
+- La version fournie est signée avec la clé de test d'Android (pas de publication sur le Play Store).
+
+## Stockage et Google Sheets
+
+Les données sont enregistrées dans le navigateur (copie principale + copie de secours), avec sauvegarde/restauration par fichier. Dans « Famille et réglages », un export optionnel vers un tableau Google Sheets est disponible : il demande une connexion Internet et un identifiant client OAuth Google créé par toi.
+
 ## Données
 
 Tout est enregistré dans le `localStorage` du navigateur (clé `chefplanner.v3`). Les données ne quittent jamais l'appareil. Elles sont propres à chaque navigateur et à chaque adresse d'ouverture.

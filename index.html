@@ -115,7 +115,7 @@ table.t th{color:var(--ink2);font-size:13px}
 .note{color:var(--mut);font-size:12.5px;margin-top:8px}
 svg.chart text{font-size:11px;fill:#8a7a70}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}
-@media(max-width:760px){.pn-b{grid-template-columns:1fr}.slot{border-right:0;border-bottom:1px dashed var(--line)}.two{grid-template-columns:1fr}main{padding:14px 12px 50px}.logo{font-size:19px}}
+@media(max-width:760px){.pn-b{grid-template-columns:1fr}.ptab tr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:6px 0;border-bottom:1px dashed var(--line)}.ptab td{border:0;padding:2px}.ptab td:nth-child(4){flex-basis:100%;padding-left:52px;font-size:13px;color:var(--mut,#7a6a5c)}.slot{border-right:0;border-bottom:1px dashed var(--line)}.two{grid-template-columns:1fr}main{padding:14px 12px 50px}.logo{font-size:19px}}
 @media print{header.top,.tools,.btn,.seg,.tmr,.guide{display:none!important}}
 </style>
 </head>
@@ -162,10 +162,15 @@ const ORIGINS={fr:'Française',trad:'Traditionnelle',bras:'Brasserie',it:'Italie
 const defaults=()=>({fridge:[],freezer:[],pantry:[],custom:[],plan:{},week:wk0(),checked:{},extra:[],mode:{},
   people:[newPerson({name:'Moi',kcal:1500,prot:90,prog:{on:true,start:2000,weeks:4,begin:wk0()}})],scope:'all',hintOff:false,
   prefs:{origins:Object.fromEntries(Object.keys(ORIGINS).map(k=>[k,true])),fast:false,easy:false,cheap:false},
-  set:{split:{bf:25,lunch:30,snack:10,dinner:35},slots:{bf:true,lunch:true,snack:true,dinner:true},shop:{svc:'carrefour',tpl:''}}});
+  set:{gs:{email:'',cid:'',id:'',url:'',last:''},split:{bf:25,lunch:30,snack:10,dinner:35},slots:{bf:true,lunch:true,snack:true,dinner:true},shop:{svc:'carrefour',tpl:''}}});
 function merge(a,b){if(b&&typeof b==='object'&&!Array.isArray(b)){for(const k in b)a[k]=(a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))?merge(a[k],b[k]):b[k]}return a}
 let state=(()=>{try{const s=JSON.parse(localStorage.getItem(LS));if(s)return merge(defaults(),s)}catch(e){}return defaults()})();
-const save=()=>localStorage.setItem(LS,JSON.stringify(state));
+/* Stockage : copie principale (localStorage) + copie de secours (IndexedDB) + stockage persistant */
+const idb=()=>new Promise((ok,ko)=>{try{const q=indexedDB.open('atable',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)}catch(e){ko(e)}});
+const idbPut=v=>idb().then(d=>{d.transaction('kv','readwrite').objectStore('kv').put(v,LS)}).catch(()=>{});
+const idbGet=()=>idb().then(d=>new Promise(ok=>{const r=d.transaction('kv').objectStore('kv').get(LS);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})).catch(()=>null);
+function save(){const s=JSON.stringify(state);try{localStorage.setItem(LS,s)}catch(e){toast('Enregistrement impossible : espace plein ou navigation privée')}idbPut(s)}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 let tab='plan';const UI={sel:null,stock:'fridge',rq:'',rtype:'all',pref:false,open:new Set()};
 const ppl=()=>state.people.filter(p=>p.active!==false);
 const getP=id=>state.people.find(p=>p.id===id);
@@ -628,7 +633,12 @@ function viewFamily(){
   <div class="card pad"><h3>Commander en ligne</h3><p class="sub">Pour le bouton « Commander » des courses.</p>
     <div class="fl">${fld('Magasin',`<select onchange="setS('shop.svc',this.value)">${Object.entries(SVC).map(([k,v])=>`<option value="${k}" ${S.shop.svc===k?'selected':''}>${v.n}</option>`).join('')}</select>`)}</div>
     ${S.shop.svc==='custom'?fld('Adresse de recherche',`<input value="${esc(S.shop.tpl)}" onchange="setS('shop.tpl',this.value)" placeholder="https://monsite.fr/recherche?q={q}" style="width:100%">`,'{q} sera remplacé par le nom de l’article'):'<p class="note">Si le lien ne marche plus, choisis « Mon propre lien ».</p>'}</div>
-  <div class="card pad" style="grid-column:1/-1"><h3>Mes données</h3><p class="sub">Tout est enregistré sur cet appareil. Fais une sauvegarde pour changer d’appareil.</p>
+  <div class="card pad" style="grid-column:1/-1"><h3>📊 Tableau Google Sheets</h3><p class="sub">Crée un tableau (stocks, menus de la semaine, courses) dans un compte Google. <b>Nécessite une connexion Internet</b> ; le reste de l’application fonctionne hors ligne.</p>
+    <div class="fl">${fld('Compte Gmail',`<input type="email" value="${esc(S.gs.email)}" onchange="setS('gs.email',this.value.trim().toLowerCase())" placeholder="prenom.nom@gmail.com" style="width:100%">`)}</div>
+    <div class="tools" style="margin:10px 0 0">${S.gs.id?`<a class="btn" target="_blank" rel="noopener" href="${esc(S.gs.url)}">Ouvrir le tableau ↗</a><button class="btn" onclick="gsPush()">Mettre à jour le tableau</button>`:''}<button class="btn ${S.gs.id?'':'pri'}" onclick="gsCreate()">${S.gs.id?'Créer un nouveau tableau':'Créer mon tableau'}</button></div>
+    ${S.gs.last?`<p class="note">Dernière mise à jour : ${esc(S.gs.last)}</p>`:''}
+    <details class="adv"><summary>Réglage technique (une seule fois)</summary><div class="fl" style="margin-top:8px">${fld('Identifiant client Google (OAuth)',`<input value="${esc(S.gs.cid)}" onchange="setS('gs.cid',this.value.trim())" placeholder="123456-abc.apps.googleusercontent.com" style="width:100%">`)}</div><p class="note">À créer dans Google Cloud Console → API et services → Identifiants (ID client OAuth, type « Application Web », origine JavaScript autorisée = l’adresse où l’application est ouverte) et activer l’API Google Sheets. L’application n’a accès qu’aux tableaux qu’elle crée elle-même.</p></details></div>
+  <div class="card pad" style="grid-column:1/-1"><h3>Mes données</h3><p class="sub">Tout est enregistré sur cet appareil, avec une copie de secours dans le navigateur. Fais une sauvegarde (fichier) de temps en temps et pour changer d’appareil.</p>
     <div class="tools" style="margin:0"><button class="btn" onclick="exportData()">Sauvegarder</button><label class="btn">Restaurer<input type="file" accept=".json" hidden onchange="importData(this.files[0])"></label><button class="btn" onclick="resetSeed()">Recharger les exemples</button><button class="btn danger" onclick="wipe()">Tout effacer</button></div></div></div>`}
 function addPerson(){const n=state.people.length;const p=newPerson({name:'Prénom',emoji:EMOJIS[n%EMOJIS.length],color:COLORS[n%COLORS.length]});state.people.push(p);UI.sel=p.id;save();render()}
 function delPerson(id){if(!confirm('Supprimer ce profil ?'))return;state.people=state.people.filter(p=>p.id!==id);if(state.scope===id)state.scope='all';UI.sel=state.people[0].id;save();render()}
@@ -637,7 +647,7 @@ function addWeight(e,id){e.preventDefault();const f=e.target,p=getP(id);p.weight
 function delWeight(id,d){const p=getP(id);p.weights=p.weights.filter(x=>x.d!==d);save();render()}
 function resetSeed(){if(!confirm('Remplacer tes stocks et ta famille par les exemples ?'))return;seedStock();seedFamily();render();toast('Exemples rechargés')}
 function wipe(){if(!confirm('Tout effacer (famille, stocks, menus) ?'))return;localStorage.removeItem(LS);state=defaults();UI.sel=state.people[0].id;save();render()}
-function exportData(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,1)],{type:'application/json'}));a.download='a-table-'+iso(today())+'.json';a.click()}
+function exportData(){localStorage.setItem(LS+'.bk',Date.now());if(window.AndroidBridge){AndroidBridge.saveFile('a-table-'+iso(today())+'.json',JSON.stringify(state,null,1));return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,1)],{type:'application/json'}));a.download='a-table-'+iso(today())+'.json';a.click()}
 function importData(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{state=merge(defaults(),JSON.parse(r.result));save();render();toast('Données restaurées')}catch(e){alert('Fichier invalide')}};r.readAsText(f)}
 
 /* ================= Fenêtre et minuteur ================= */
@@ -650,10 +660,52 @@ function startTimer(label,sec){stopTimer();let left=sec;$('#tmrl').textContent='
 function stopTimer(){clearInterval(TM);TM=null;$('#tmr').classList.add('hide')}
 function beep(){try{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();o.stop(c.currentTime+.6)}catch(e){}}
 
+
+/* ================= Google Sheets (connexion Internet requise) ================= */
+function gsToken(){return new Promise((ok,ko)=>{
+  const G=state.set.gs;
+  if(!navigator.onLine)return ko(new Error('Pas de connexion Internet'));
+  if(!/^\S+@\S+\.\S+$/.test(G.email))return ko(new Error('Indique d’abord un compte Gmail'));
+  if(!G.cid)return ko(new Error('Renseigne l’identifiant client Google (réglage technique)'));
+  const go=()=>google.accounts.oauth2.initTokenClient({client_id:G.cid,scope:'https://www.googleapis.com/auth/drive.file',login_hint:G.email,
+    callback:r=>r.access_token?ok(r.access_token):ko(new Error(r.error_description||r.error||'Connexion refusée')),error_callback:e=>ko(new Error(e.message||'Connexion annulée'))}).requestAccessToken();
+  if(window.google&&google.accounts)return go();
+  const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=go;s.onerror=()=>ko(new Error('Google injoignable : vérifie ta connexion'));document.head.appendChild(s)})}
+async function gsApi(tok,url,method,body){const r=await fetch(url,{method,headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
+  if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error('Google : '+(m||r.status))}return r.json()}
+function gsData(){
+  const cw=computeWeek(),fr=d=>d.d||'',rows={};
+  rows.Stocks=[['Lieu','Produit','Quantité','Unité','Date (péremption / congélation)'],...[['Frigo','fridge'],['Congélateur','freezer'],['Placard','pantry']].flatMap(([n,k])=>state[k].map(i=>[n,i.name,i.q,i.u,fr(i)]))];
+  rows.Planning=[['Date','Repas','Recette','Portions'],...weekDays().flatMap(d=>{const dk=iso(d),day=state.plan[dk]||{};return enabledSlots().map(s=>{const e=day[s.k],r=e&&getR(e.r);return r?[dk,s.n,r.name,Object.entries(e.f||{}).map(([id,v])=>(getP(id)?getP(id).name:id)+' ×'+v).join(', ')]:null}).filter(Boolean)})];
+  rows.Courses=[['Rayon','Article','Quantité','Mode'],...[...cw.miss.values()].map(m=>[cat(m.name),m.name,fmtQty(buyQty(m),m.u),(state.mode[m.key]==='order'?'En ligne':'Magasin')])];
+  rows.Famille=[['Prénom','Objectif kcal/jour','Protéines (g)'],...state.people.map(p=>[p.name,weekTarget(p,state.week),p.prot||''])];
+  return rows}
+async function gsPush(tok){
+  try{const G=state.set.gs;tok=tok||await gsToken();toast('Mise à jour du tableau…');const d=gsData(),names=Object.keys(d);
+    await gsApi(tok,`https://sheets.googleapis.com/v4/spreadsheets/${G.id}/values:batchClear`,'POST',{ranges:names});
+    await gsApi(tok,`https://sheets.googleapis.com/v4/spreadsheets/${G.id}/values:batchUpdate`,'POST',{valueInputOption:'RAW',data:names.map(n=>({range:n+'!A1',values:d[n]}))});
+    G.last=new Date().toLocaleString('fr-FR');save();render();toast('Tableau à jour ✓')}
+  catch(e){alert(e.message)}}
+async function gsCreate(){
+  try{const tok=await gsToken(),G=state.set.gs;toast('Création du tableau…');
+    const r=await gsApi(tok,'https://sheets.googleapis.com/v4/spreadsheets','POST',{properties:{title:'À table ! — '+iso(today())},sheets:['Stocks','Planning','Courses','Famille'].map(title=>({properties:{title}}))});
+    G.id=r.spreadsheetId;G.url=r.spreadsheetUrl;save();await gsPush(tok)}
+  catch(e){alert(e.message)}}
+
 /* ================= Démarrage ================= */
-if(!localStorage.getItem(LS)){seedStock();seedFamily();setTimeout(()=>toast('Exemples chargés : stock et famille de démonstration'),300)}
-UI.sel=(getP(UI.sel)||state.people[0]).id;
-render();
+async function boot(){
+  if(!localStorage.getItem(LS)){
+    const b=await idbGet();
+    if(b){try{state=merge(defaults(),JSON.parse(b));localStorage.setItem(LS,b);setTimeout(()=>toast('Données retrouvées dans la copie de secours'),300)}catch(e){}}
+    else{seedStock();seedFamily();setTimeout(()=>toast('Exemples chargés : stock et famille de démonstration'),300)}
+  }else{
+    const bk=+localStorage.getItem(LS+'.bk')||0;
+    if(Date.now()-bk>7*864e5)setTimeout(()=>toast('Pense à faire une sauvegarde (Famille et réglages → Sauvegarder)'),1200);
+  }
+  UI.sel=(getP(UI.sel)||state.people[0]).id;
+  render();
+}
+boot();
 </script>
 </body>
 </html>
