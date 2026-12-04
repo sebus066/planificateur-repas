@@ -1,5 +1,23 @@
-# 🍽️ À table ! — Planificateur de repas familial
+<p align="center"><img src="docs/banner.svg" alt="À table ! — le planificateur de repas de toute la famille" width="100%"></p>
 
+<p align="center">
+<img alt="Hors ligne" src="https://img.shields.io/badge/fonctionne-hors%20ligne-e8582b">
+<img alt="Fichier unique" src="https://img.shields.io/badge/un%20seul-fichier%20HTML-f4a03a">
+<img alt="Recettes" src="https://img.shields.io/badge/recettes-95-2e9e5b">
+<img alt="Sans compte" src="https://img.shields.io/badge/sans-compte%20ni%20pub-555">
+</p>
+
+<p align="center"><b>Compose ta semaine en un clic, cuisine avec ce que tu as déjà, et ne fais les courses que de ce qui manque.</b></p>
+
+## Aperçu
+
+| Ma semaine | Courses |
+|---|---|
+| ![Planning](docs/plan.png) | ![Courses](docs/shop.png) |
+| **Mes stocks** | **Recettes** |
+| ![Stocks](docs/stock.png) | ![Recettes](docs/recipes.png) |
+
+<p align="center"><img src="docs/fam.png" alt="Profils de la famille" width="70%"></p>
 Une application web **en un seul fichier** (`index.html`) pour planifier les repas de la semaine en famille.
 Elle fonctionne **hors ligne**, sans compte ni serveur : tes données restent dans ton navigateur.
 

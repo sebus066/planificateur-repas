@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8582b"/><stop offset="1" stop-color="#f4a03a"/></linearGradient></defs>
+<rect width="1280" height="320" rx="24" fill="url(#g)"/>
+<g opacity=".16" font-size="64"><text x="40" y="90">🥖</text><text x="190" y="270">🍅</text><text x="420" y="80">🥕</text><text x="760" y="280">🧀</text><text x="900" y="80">🍜</text><text x="1120" y="250">🥐</text><text x="1150" y="90">🥩</text><text x="620" y="290">🍋</text></g>
+<text x="640" y="150" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="92" font-weight="700" fill="#fff">🍽️ À table !</text>
+<text x="640" y="205" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="30" fill="#fff6e8">Le planificateur de repas de toute la famille</text>
+<text x="640" y="256" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="22" fill="#fff6e8" opacity=".92">Stocks · Courses · Calories · 95 recettes du monde · 100 % hors ligne</text>
+</svg>
