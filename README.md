@@ -15,7 +15,9 @@ Elle fonctionne **hors ligne**, sans compte ni serveur : tes données restent da
 
 ## Utilisation
 
-Ouvre simplement `index.html` dans un navigateur (Chrome, Firefox, Safari, Edge), sur ordinateur, tablette ou téléphone.
+**Démo en ligne : https://sebus066.github.io/planificateur-repas/**
+
+Ou ouvre simplement `index.html` dans un navigateur (Chrome, Firefox, Safari, Edge), sur ordinateur, tablette ou téléphone.
 
 1. Va dans **Famille et réglages** et crée les profils.
 2. Renseigne tes **stocks**.
